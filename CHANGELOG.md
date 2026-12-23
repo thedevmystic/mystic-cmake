@@ -12,6 +12,7 @@ All the notable changes in the project `mystic-framework/cmake` will be document
 
 - Errors when version was empty or a single digit in `MysticVersion`.
 - Visibility issue for Linux in `MysticExports`.
+- Current source dir instead of list dir for default `project.json` in `MysticTest`.
 
 ## [1.3.0] - 2026-11-27
 
