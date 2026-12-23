@@ -2,6 +2,12 @@
 
 All the notable changes in the project `mystic-framework/cmake` will be documented here.
 
+## [1.4.0] - [Unreleased]
+
+### Added
+
+- "latest" tag for versions in `MysticDependency`.
+
 ## [1.3.0] - 2026-11-27
 
 ### Added
@@ -12,47 +18,46 @@ All the notable changes in the project `mystic-framework/cmake` will be document
 ### Fixed
 
 - Logging inconsistencies in `MysticDependency`.
-- Major errors in `MysticLint.`
+- Major errors in `MysticLint`.
 
 ### Removed
 
-- Duplicate addition of `project.json` to `CMAKE_CONFIGURE_DEPEND` in
-  `MysticDependeny` (`MysticProject` already adds it to that).
+- Duplicate addition of `project.json` to `CMAKE_CONFIGURE_DEPENDS` in `MysticDependency` (`MysticProject` already adds it).
 
 ## [1.2.0] - 2026-11-26
 
 ### Added
 
-- `MysticDependency`: Centralizes dependency management into project.json file.
+- `MysticDependency`: Centralizes dependency management into the `project.json` file.
 
 ### Changed
 
-- `MysticProject`: Offloaded JSON parsing to Python script.
+- `MysticProject`: Offloaded JSON parsing to a Python script.
 
 ### Removed
 
-- `MysticImportModule`, `MysticIncludeModules`, `MysticThirdPartyConfig`, `MysticIncludeThirdParty`
+- **BREAKING:** `MysticImportModule`, `MysticIncludeModules`, `MysticThirdPartyConfig`, and `MysticIncludeThirdParty`.
 
 ## [1.1.0] - 2026-11-25
 
 ### Added
 
-- `MysticVersion`: Exposes version information as an header file for Version library to read.
+- `MysticVersion`: Exposes version information as a header file for the Version library to read.
 - `MysticExports`: Export control helper for libraries.
 - `cxx_std_X` flag in `MysticCompileOptions`.
 
 ### Fixed
 
-- Fixed undefined `VALID_TEST_FRAMEWORK` error in `MysticTest`.
-- Fixed CXX standard variable in `MysticCompileOptions`.
-- Fixed setup options variable expansion error in `MysticSetupOptions`.
-- Fixed Catch2 CMake helper modules path in `MysticTest`.
-- Fixed multiple errors in `MysticLint`.
-- Fixed scoping issues in `MysticProject`.
-- Fixed scoping issue in `MysticThirdPartyConfig`.
-- Fixed incorrect job name in pre-commit action.
-- Fixed DLL errors on windows in `MysticTest`.
-- Fixed `MysticTest` not respecting control options.
+- Undefined `VALID_TEST_FRAMEWORK` error in `MysticTest`.
+- CXX standard variable in `MysticCompileOptions`.
+- Setup options variable expansion error in `MysticSetupOptions`.
+- Catch2 CMake helper modules path in `MysticTest`.
+- Multiple errors in `MysticLint`.
+- Scoping issues in `MysticProject`.
+- Scoping issue in `MysticThirdPartyConfig`.
+- Incorrect job name in the pre-commit action.
+- DLL errors on Windows in `MysticTest`.
+- `MysticTest` not respecting control options.
 
 ## [1.0.0] - 2026-09-26
 
@@ -65,10 +70,10 @@ All the notable changes in the project `mystic-framework/cmake` will be document
 - `MysticTest`: Configures testing options.
 - `MysticCoverage`: Configures code coverage options.
 - `MysticLint`: Configures linting options (`clang-format` and `clang-tidy`).
-- `MysticSanitizers`: Configures sanitizers options (`AddressSanitizer`, `ThreadSanitizer`, etc).
-- `MysticImportModule`: Imports a first party (from MFW) module.
-- `MysticIncludeModules`: Includes every module from `modules/` directory.
-- `MysticThirdPartyConfig`: Configures third party dependencies.
-- `MysticIncludeThirdParty`: Includes third party dependencies from `third_party/` directory.
+- `MysticSanitizers`: Configures sanitizer options (`AddressSanitizer`, `ThreadSanitizer`, etc.).
+- `MysticImportModule`: Imports a first-party (from MFW) module.
+- `MysticIncludeModules`: Includes every module from the `modules/` directory.
+- `MysticThirdPartyConfig`: Configures third-party dependencies.
+- `MysticIncludeThirdParty`: Includes third-party dependencies from the `third_party/` directory.
 - `MysticAsciiBanner`: Displays an ASCII banner (makes boring CI interesting!).
-- `MysticMessage`: Wraps `message()` function to control the output verbosity and prefixing.
+- `MysticMessage`: Wraps the `message()` function to control output verbosity and prefixing.
