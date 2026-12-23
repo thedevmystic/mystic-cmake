@@ -8,6 +8,10 @@ All the notable changes in the project `mystic-framework/cmake` will be document
 
 - "latest" tag for versions in `MysticDependency`.
 
+### Fixed
+
+- Errors when version was empty or a single digit in `MysticVersion`.
+
 ## [1.3.0] - 2026-11-27
 
 ### Added
