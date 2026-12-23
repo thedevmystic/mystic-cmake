@@ -38,7 +38,7 @@
 #     "modules": [
 #       {
 #         "name": "module1",
-#         "version": "x.y.z",
+#         "version": "latest",
 #         "force_find_package": false
 #       },
 #       {
@@ -101,6 +101,62 @@ include(FetchContent)
 include("${CMAKE_CURRENT_LIST_DIR}/MysticMessage.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/PrivateHelpers.cmake")
 
+function(_mystic_find_package ARG_NAME ARG_VERSION ARG_FORCE_FIND_PACKAGE)
+  # Get the project prefix
+  get_property(PROJECT_PREFIX DIRECTORY PROPERTY _MYSTIC_PROJECT_PREFIX)
+
+  if(NOT PROJECT_PREFIX)
+    mystic_message(FATAL_ERROR "Project prefix not set. Ensure that 'mystic_project' is called before 'mystic_import_dependency'.")
+  endif()
+
+  _mystic_to_constant_case("${ARG_NAME}" NAME_CONSTANT)
+  if(${PROJECT_PREFIX}_USE_SYSTEM_${NAME_CONSTANT})
+    mystic_message(STATUS "Searching for system-installed ${ARG_NAME}...")
+
+    # When VERSION is provided use it
+    if(ARG_VERSION)
+      find_package(${ARG_NAME} ${ARG_VERSION} QUIET GLOBAL)
+    else()
+      find_package(${ARG_NAME} QUIET GLOBAL)
+    endif()
+
+    if(${ARG_NAME}_FOUND OR TARGET ${ARG_NAME}::${ARG_NAME})
+      mystic_message(STATUS "Found system-installed ${ARG_NAME}.")
+      set(_MYSTIC_FOUND TRUE PARENT_SCOPE)
+      return()
+    else()
+      if(ARG_FORCE_FIND_PACKAGE)
+        mystic_message(FATAL_ERROR "System-installed ${ARG_NAME} not found, and FORCE_FIND_PACKAGE is set. Aborting.")
+      else()
+        mystic_message(WARNING "System-installed ${ARG_NAME} not found. Falling back to FetchContent.")
+      endif()
+    endif()
+  endif()
+endfunction()
+
+function(_mystic_fetch ARG_NAME ARG_GIT_URL ARG_GIT_TAG)
+  if(NOT ARG_GIT_URL)
+    mystic_message(FATAL_ERROR "GIT_URL not provided for ${ARG_NAME}. Cannot fetch the dependency.")
+    return()
+  endif()
+
+  # Set default GIT_TAG to "main" if not provided
+  if(NOT ARG_GIT_TAG)
+    set(ARG_GIT_TAG "main")
+  endif()
+
+  string(TOLOWER "${ARG_NAME}" NAME_LOWER)
+
+  mystic_message(STATUS "Fetching ${ARG_NAME} from ${ARG_GIT_URL}...")
+  FetchContent_Declare(
+    ${NAME_LOWER}
+    GIT_REPOSITORY ${ARG_GIT_URL}
+    GIT_TAG ${ARG_GIT_TAG}
+  )
+  FetchContent_MakeAvailable(${NAME_LOWER})
+  mystic_message(STATUS "Fetched ${ARG_NAME} from ${ARG_GIT_URL}.")
+endfunction()
+
 # --------------------------------------------------------------------------------------------------
 # Function: mystic_import_dependency
 # Description: Imports a dependency into the project. This function handles both first-party
@@ -109,7 +165,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/PrivateHelpers.cmake")
 #  - NAME: Name of the dependency, e.g., Catch2 (on find_package).
 #  - VERSION: Version of the dependency, e.g., 2.13.7
 #  - GIT_URL: URL of the Git repository (Optional if only using system-installed libraries).
-#  - GIT_TAG: Library's Git Tag. (Optional, defaults to the "main" branch)
+#  - GIT_TAG: Library's Git Tag. (Optional, defaults to the "main" branch). When VERSION is set to
+#    "latest", this will be automatically set to "main" and override any provided value.
 #  - FORCE_FIND_PACKAGE: Flag to force find_package even if the dependency is not found in the
 #    system (Optional).
 # --------------------------------------------------------------------------------------------------
@@ -131,52 +188,17 @@ function(mystic_import_dependency NAME)
     mystic_message(FATAL_ERROR "mystic_import_dependency received unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
   endif()
 
-  # Get the project prefix
-  get_property(PROJECT_PREFIX DIRECTORY PROPERTY _MYSTIC_PROJECT_PREFIX)
+  set(_MYSTIC_FOUND FALSE)
 
-  # Check for system-installed library first if enabled
-  _mystic_to_constant_case("${NAME}" NAME_CONSTANT)
-  if(${PROJECT_PREFIX}_USE_SYSTEM_${NAME_CONSTANT})
-    mystic_message(STATUS "Searching for system-installed ${NAME}...")
-
-    # When VERSION is provided use it
-    if(ARG_VERSION)
-      find_package(${NAME} ${ARG_VERSION} QUIET GLOBAL)
-    else()
-      find_package(${NAME} QUIET GLOBAL)
-    endif()
-
-    if(${NAME}_FOUND OR TARGET ${NAME}::${NAME})
-      mystic_message(STATUS "Found system-installed ${NAME}.")
-      return()
-    else()
-      if(ARG_FORCE_FIND_PACKAGE)
-        mystic_message(FATAL_ERROR "System-installed ${NAME} not found, and FORCE_FIND_PACKAGE is set. Aborting.")
-      else()
-        mystic_message(WARNING "System-installed ${NAME} not found. Falling back to FetchContent.")
-      endif()
-    endif()
+  if ("${ARG_VERSION}" STREQUAL "latest")
+    mystic_message(STATUS "Using latest version of ${NAME}. Ignoring system-installed and fetching from Git URL.")
+    set(ARG_GIT_TAG "main")
+  else()
+    _mystic_find_package("${NAME}" "${ARG_VERSION}" "${ARG_FORCE_FIND_PACKAGE}")
   endif()
 
-  # If not found, fetch the library from the URL using FetchContent
-  if(ARG_GIT_URL)
-    # Determine the Git tag to use. If not provided, default to "main".
-    if(NOT ARG_GIT_TAG)
-      set(ARG_GIT_TAG "main")
-    endif()
-
-    string(TOLOWER "${NAME}" NAME_LOWER)
-
-    mystic_message(STATUS "Fetching ${NAME} from ${ARG_GIT_URL}...")
-    FetchContent_Declare(
-      ${NAME_LOWER}
-      GIT_REPOSITORY ${ARG_GIT_URL}
-      GIT_TAG ${ARG_GIT_TAG}
-    )
-    FetchContent_MakeAvailable(${NAME_LOWER})
-    mystic_message(STATUS "Fetched ${NAME} from ${ARG_GIT_URL}.")
-  else()
-    mystic_message(FATAL_ERROR "GIT_URL not provided for ${NAME}. Cannot fetch the dependency.")
+  if (NOT _MYSTIC_FOUND)
+    _mystic_fetch("${NAME}" "${ARG_GIT_URL}" "${ARG_GIT_TAG}")
   endif()
 endfunction()
 
