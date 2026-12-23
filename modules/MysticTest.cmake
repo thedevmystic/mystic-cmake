@@ -120,7 +120,7 @@ function(mystic_enable_testing)
   if(ARG_JSON_PATH)
     set(PROJECT_JSON_PATH "${ARG_JSON_PATH}")
   else()
-    set(PROJECT_JSON_PATH "${CMAKE_CURRENT_LIST_DIR}/project.json")
+    set(PROJECT_JSON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/project.json")
   endif()
   file(READ "${PROJECT_JSON_PATH}" PROJECT_JSON_CONTENT)
 

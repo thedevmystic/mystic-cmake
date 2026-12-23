@@ -11,6 +11,7 @@ All the notable changes in the project `mystic-framework/cmake` will be document
 ### Fixed
 
 - Errors when version was empty or a single digit in `MysticVersion`.
+- Visibility issue for Linux in `MysticExports`.
 
 ## [1.3.0] - 2026-11-27
 

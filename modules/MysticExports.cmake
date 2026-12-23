@@ -42,7 +42,7 @@ function(_mystic_exports_impl TARGET_NAME MACRO_NAME)
 
   # Hide symbols by default in GCC and Clang
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(${target} PRIVATE "-fvisibility=hidden")
+    target_compile_options(${TARGET_NAME} PRIVATE "-fvisibility=hidden")
   endif()
 
   # MSVC already hides symbols by default, so no need to set visibility for MSVC.
@@ -74,7 +74,7 @@ function(mystic_exports)
 
   # If exports option is not enabled, skip setting up exports
   if(NOT ${PROJECT_PREFIX}_EXPORTS)
-    mystic_message(WARNING "MYSTIC_EXPORTS is not enabled. Skipping export setup for targets: ${ARGN}.")
+    mystic_message(WARNING "${PROJECT_PREFIX}_EXPORTS is not enabled. Skipping export setup for targets: ${ARGN}.")
     return()
   endif()
 
