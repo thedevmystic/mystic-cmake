@@ -49,11 +49,20 @@ function(mystic_version)
     mystic_message(FATAL_ERROR "Project prefix not set. Ensure that 'mystic_project' is called before 'mystic_version'.")
   endif()
 
+  if(NOT DEFINED ${PROJECT_PREFIX}_PROJECT_VERSION)
+    mystic_message(
+      FATAL_ERROR
+      "Project version not set. "
+      "Ensure that 'mystic_project' is called before 'mystic_version' and that the version is specified."
+    )
+  endif()
+
   # Get version information from the project
-  # x.y.z -> x.y.z.0
-  # x.y -> x.y.0
+  # x.y.z -> x.y.z.0.0
+  # x.y   -> x.y.0.0
+  # x     -> x.0.0
   # This ensures we have at least 3 components for the version.
-  set(NORMALIZED_VERSION "${${PROJECT_PREFIX}_PROJECT_VERSION}.0")
+  set(NORMALIZED_VERSION "${${PROJECT_PREFIX}_PROJECT_VERSION}.0.0")
 
   # Split the version into components
   string(REPLACE "." ";" VERSION_COMPONENTS "${NORMALIZED_VERSION}")
