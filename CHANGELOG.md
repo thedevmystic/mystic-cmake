@@ -8,6 +8,7 @@ All the notable changes in the project `mystic-framework/cmake` will be document
 
 - "latest" tag for versions in `MysticDependency`.
 - Test framework only getting imported when tests are enabled.
+- Static library macro in `MysticExports`.
 
 ### Changed
 

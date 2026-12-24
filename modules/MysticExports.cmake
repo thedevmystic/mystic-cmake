@@ -28,27 +28,27 @@
 include("${CMAKE_CURRENT_LIST_DIR}/MysticMessage.cmake")
 
 # Implementation of the mystic_exports function
-function(_mystic_exports_impl TARGET_NAME MACRO_NAME)
+function(_mystic_exports_impl TARGET_NAME EXPORT_MACRO_NAME STATIC_MACRO_NAME)
   # Check if the target is valid
   if(NOT TARGET ${TARGET_NAME})
     mystic_message(FATAL_ERROR "Target '${TARGET_NAME}' is not a valid CMake target. Ensure that the target is defined before calling mystic_exports.")
   endif()
 
-  # Check if the target is a library
   get_target_property(target_type ${TARGET_NAME} TYPE)
-  if(NOT target_type STREQUAL "STATIC_LIBRARY" AND NOT target_type STREQUAL "SHARED_LIBRARY")
+  if(target_type STREQUAL "STATIC_LIBRARY")
+    # Define the static macro for static libraries
+    target_compile_definitions(${TARGET_NAME} PRIVATE ${STATIC_MACRO_NAME})
+  elseif(target_type STREQUAL "SHARED_LIBRARY")
+    # Hide symbols by default in GCC and Clang
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+      target_compile_options(${TARGET_NAME} PRIVATE "-fvisibility=hidden")
+    endif()
+    # MSVC already hides symbols by default, so no need to set visibility for MSVC.
+    # Set the export macro for the target
+    target_compile_definitions(${TARGET_NAME} PRIVATE ${EXPORT_MACRO_NAME})
+  else()
     mystic_message(FATAL_ERROR "Target '${TARGET_NAME}' is not a library. mystic_exports can only be used with library targets.")
   endif()
-
-  # Hide symbols by default in GCC and Clang
-  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(${TARGET_NAME} PRIVATE "-fvisibility=hidden")
-  endif()
-
-  # MSVC already hides symbols by default, so no need to set visibility for MSVC.
-
-  # Set the export macro for the target
-  target_compile_definitions(${TARGET_NAME} PRIVATE ${MACRO_NAME})
 endfunction()
 
 # --------------------------------------------------------------------------------------------------
@@ -57,7 +57,10 @@ endfunction()
 # It defines the appropriate preprocessor definitions for exporting symbols based on the target type.
 # Args:
 #   ...: List of target names to set up exports for.
-#   MACRO_NAME: The name of the macro defined for exporting symbols (default: MYSTIC_EXPORTS).
+#   EXPORT_MACRO_NAME: The name of the macro defined for exporting symbols
+#                      (default: ${PROJECT_PREFIX}_EXPORTS).
+#   STATIC_MACRO_NAME: The name of the macro defined for static builds
+#                      (default: ${PROJECT_PREFIX}_STATIC).
 # --------------------------------------------------------------------------------------------------
 function(mystic_exports)
   # Guard against empty argument list
@@ -79,7 +82,7 @@ function(mystic_exports)
   endif()
 
   set(options "")
-  set(oneValueArgs "MACRO_NAME")
+  set(oneValueArgs "EXPORT_MACRO_NAME" "STATIC_MACRO_NAME")
   set(multiValueArgs "")
 
   cmake_parse_arguments(
@@ -94,14 +97,15 @@ function(mystic_exports)
   set(TARGETS ${ARG_UNPARSED_ARGUMENTS})
 
   # Set default macro name if not provided
-  if(NOT ARG_MACRO_NAME)
-    set(ARG_MACRO_NAME "MYSTIC_EXPORTS")
-  else()
-    set(ARG_MACRO_NAME "${ARG_MACRO_NAME}")
+  if(NOT ARG_EXPORT_MACRO_NAME)
+    set(ARG_EXPORT_MACRO_NAME "${PROJECT_PREFIX}_EXPORTS")
+  endif()
+  if(NOT ARG_STATIC_MACRO_NAME)
+    set(ARG_STATIC_MACRO_NAME "${PROJECT_PREFIX}_STATIC")
   endif()
 
   # Iterate over each target and set up exports
   foreach(target IN LISTS TARGETS)
-    _mystic_exports_impl(${target} ${ARG_MACRO_NAME})
+    _mystic_exports_impl(${target} ${ARG_EXPORT_MACRO_NAME} ${ARG_STATIC_MACRO_NAME})
   endforeach()
 endfunction()
