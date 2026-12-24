@@ -110,27 +110,41 @@ function(_mystic_find_package ARG_NAME ARG_VERSION ARG_FORCE_FIND_PACKAGE)
   endif()
 
   _mystic_to_constant_case("${ARG_NAME}" NAME_CONSTANT)
-  if(${PROJECT_PREFIX}_USE_SYSTEM_${NAME_CONSTANT})
+  set(USE_SYSTEM_VAR "${PROJECT_PREFIX}_USE_SYSTEM_${NAME_CONSTANT}")
+
+  if(NOT ${USE_SYSTEM_VAR} AND NOT ARG_FORCE_FIND_PACKAGE)
+    return()
+  endif()
+
+  if(NOT ${USE_SYSTEM_VAR} AND ARG_FORCE_FIND_PACKAGE)
+    mystic_message(STATUS "FORCE_FIND_PACKAGE set for ${ARG_NAME}; searching system package despite ${USE_SYSTEM_VAR}=OFF.")
+  else()
     mystic_message(STATUS "Searching for system-installed ${ARG_NAME}...")
+  endif()
 
-    # When VERSION is provided use it
-    if(ARG_VERSION)
-      find_package(${ARG_NAME} ${ARG_VERSION} QUIET GLOBAL)
-    else()
-      find_package(${ARG_NAME} QUIET GLOBAL)
-    endif()
+  set(_find_args "${ARG_NAME}")
+  if(ARG_VERSION)
+    list(APPEND _find_args "${ARG_VERSION}")
+  endif()
+  if(ARG_FORCE_FIND_PACKAGE)
+    list(APPEND _find_args REQUIRED)
+  else()
+    list(APPEND _find_args QUIET)
+  endif()
+  list(APPEND _find_args GLOBAL)
 
-    if(${ARG_NAME}_FOUND OR TARGET ${ARG_NAME}::${ARG_NAME})
-      mystic_message(STATUS "Found system-installed ${ARG_NAME}.")
-      set(_MYSTIC_FOUND TRUE PARENT_SCOPE)
-      return()
-    else()
-      if(ARG_FORCE_FIND_PACKAGE)
-        mystic_message(FATAL_ERROR "System-installed ${ARG_NAME} not found, and FORCE_FIND_PACKAGE is set. Aborting.")
-      else()
-        mystic_message(WARNING "System-installed ${ARG_NAME} not found. Falling back to FetchContent.")
-      endif()
-    endif()
+  find_package(${_find_args})
+
+  if(${ARG_NAME}_FOUND OR TARGET ${ARG_NAME}::${ARG_NAME})
+    mystic_message(STATUS "Found system-installed ${ARG_NAME}.")
+    set(_MYSTIC_FOUND TRUE PARENT_SCOPE)
+    return()
+  endif()
+
+  if(ARG_FORCE_FIND_PACKAGE)
+    mystic_message(FATAL_ERROR "System-installed ${ARG_NAME} not found, and FORCE_FIND_PACKAGE is set. Aborting.")
+  else()
+    mystic_message(WARNING "System-installed ${ARG_NAME} not found. Falling back to FetchContent.")
   endif()
 endfunction()
 
@@ -190,7 +204,7 @@ function(mystic_import_dependency NAME)
 
   set(_MYSTIC_FOUND FALSE)
 
-  if ("${ARG_VERSION}" STREQUAL "latest")
+  if ("${ARG_VERSION}" STREQUAL "latest" AND NOT ARG_FORCE_FIND_PACKAGE)
     mystic_message(STATUS "Using latest version of ${NAME}. Ignoring system-installed and fetching from Git URL.")
     set(ARG_GIT_TAG "main")
   else()
@@ -200,6 +214,62 @@ function(mystic_import_dependency NAME)
   if (NOT _MYSTIC_FOUND)
     _mystic_fetch("${NAME}" "${ARG_GIT_URL}" "${ARG_GIT_TAG}")
   endif()
+endfunction()
+
+# --------------------------------------------------------------------------------------------------
+# Function: mystic_import_test_framework
+# Description: Specialization of `mystic_import_dependency()` for importing test frameworks. This
+# function respects the testing option `${PROJECT_PREFIX}_ENABLE_TESTING` and will only import the
+# test framework if testing is enabled.
+# Args: Same as `mystic_import_dependency()`.
+# --------------------------------------------------------------------------------------------------
+function(mystic_import_test_framework NAME)
+  set(options "FORCE_FIND_PACKAGE")
+  set(singleValueArgs "VERSION" "GIT_URL" "GIT_TAG")
+  set(multiValueArgs "")
+
+  cmake_parse_arguments(
+    ARG
+    "${options}"
+    "${singleValueArgs}"
+    "${multiValueArgs}"
+    ${ARGN}
+  )
+
+  if(ARG_UNPARSED_ARGUMENTS)
+    mystic_message(FATAL_ERROR "mystic_import_test_framework received unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
+  endif()
+
+  # Get the project prefix
+  get_property(PROJECT_PREFIX DIRECTORY PROPERTY _MYSTIC_PROJECT_PREFIX)
+
+  if(NOT PROJECT_PREFIX)
+    mystic_message(FATAL_ERROR "Project prefix not set. Ensure that 'mystic_project' is called before 'mystic_import_test_framework'.")
+  endif()
+
+  # Check if testing is enabled for the project
+  if(NOT ${PROJECT_PREFIX}_ENABLE_TESTING)
+    mystic_message(STATUS "Testing is disabled for this project. Skipping import of test framework ${NAME}.")
+    return()
+  endif()
+
+  # Set Forward args
+  set(_fwd_args "${NAME}")
+  if(ARG_VERSION)
+    list(APPEND _fwd_args VERSION "${ARG_VERSION}")
+  endif()
+  if(ARG_GIT_URL)
+    list(APPEND _fwd_args GIT_URL "${ARG_GIT_URL}")
+  endif()
+  if(ARG_GIT_TAG)
+    list(APPEND _fwd_args GIT_TAG "${ARG_GIT_TAG}")
+  endif()
+  if(ARG_FORCE_FIND_PACKAGE)
+    list(APPEND _fwd_args FORCE_FIND_PACKAGE)
+  endif()
+
+  # Import the test framework using the standard dependency import function
+  mystic_import_dependency(${_fwd_args})
 endfunction()
 
 # --------------------------------------------------------------------------------------------------

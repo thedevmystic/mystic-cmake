@@ -228,9 +228,34 @@ def write_module_entry(module: dict) -> str:
     return cmake_entry
 
 
+def write_test_fw_entry(entry: dict) -> str:
+    """Generates CMake content for a test framework entry. Either Catch2 or GoogleTest."""
+    validate_third_party_entry([entry])
+
+    cmake_entry = f"# Test Framework: {entry['name']} v{entry['version']}\n"
+    # Setup CMake options if provided
+    if entry.get("cmake_options"):
+        cmake_entry += write_cmake_options(entry["cmake_options"])
+
+    # Function call to import the test framework dependency
+    cmake_entry += f"mystic_import_test_framework({entry['name']}\n"
+    cmake_entry += f'  VERSION "{entry["version"]}"\n'
+    cmake_entry += f'  GIT_URL "{entry["git_url"]}"\n'
+    cmake_entry += f'  GIT_TAG "{entry.get("git_tag", "main")}"\n'
+    if entry.get("force_find_package", False):
+        cmake_entry += "  FORCE_FIND_PACKAGE\n"
+    cmake_entry += ")\n\n"
+
+    return cmake_entry
+
+
 def write_third_party_entry(entry: dict) -> str:
     """Generates CMake content for a third-party entry."""
     validate_third_party_entry([entry])
+
+    # Special handling for test frameworks (Catch2 and GoogleTest)
+    if entry["name"].lower() in ["catch2", "googletest"]:
+        return write_test_fw_entry(entry)
 
     cmake_entry = f"# Third-party: {entry['name']} v{entry['version']}\n"
     # Setup CMake options if provided
