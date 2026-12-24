@@ -162,12 +162,14 @@ function(_mystic_fetch ARG_NAME ARG_GIT_URL ARG_GIT_TAG)
   string(TOLOWER "${ARG_NAME}" NAME_LOWER)
 
   mystic_message(STATUS "Fetching ${ARG_NAME} from ${ARG_GIT_URL}...")
+  list(APPEND CMAKE_MESSAGE_INDENT "  ")
   FetchContent_Declare(
     ${NAME_LOWER}
     GIT_REPOSITORY ${ARG_GIT_URL}
     GIT_TAG ${ARG_GIT_TAG}
   )
   FetchContent_MakeAvailable(${NAME_LOWER})
+  list(POP_BACK CMAKE_MESSAGE_INDENT)
   mystic_message(STATUS "Fetched ${ARG_NAME} from ${ARG_GIT_URL}.")
 endfunction()
 
@@ -319,9 +321,12 @@ function(mystic_generate_dependencies)
   # Find Python interpreter
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+  # Counts indent based on current message indent level
+  string(LENGTH "${CMAKE_MESSAGE_INDENT}" _MYSTIC_INDENT_LEVEL)
+
   # Generate the MysticDependencyInfo.cmake file using the Python script
   execute_process(
-    COMMAND "${Python3_EXECUTABLE}" "${_MYSTIC_CURRENT_DIR}/scripts/gen_dependency_info.py" "${PROJECT_JSON_PATH}" "${CMAKE_CURRENT_BINARY_DIR}/MysticDependencyInfo.cmake"
+    COMMAND "${Python3_EXECUTABLE}" "${_MYSTIC_CURRENT_DIR}/scripts/gen_dependency_info.py" "${PROJECT_JSON_PATH}" "${CMAKE_CURRENT_BINARY_DIR}/MysticDependencyInfo.cmake" "--indent=${_MYSTIC_INDENT_LEVEL}"
     RESULT_VARIABLE _MYSTIC_DEPENDENCY_PYTHON_RESULT
   )
   if (NOT _MYSTIC_DEPENDENCY_PYTHON_RESULT EQUAL 0)

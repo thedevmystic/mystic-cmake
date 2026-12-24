@@ -63,11 +63,13 @@ Each "third_party" entry must have the following fields:
                           forced to use find_package() only (Optional).
 
 Usage:
-  python gen_dependency_info.py <path_to_project_json> <output_path>
+  python gen_dependency_info.py <path_to_project_json> <output_path> [--indent <N>]
 
 Here,
   <path_to_project_json> is the path to the project.json file (or equivalent).
   <output_path> is the path where MysticDependencyInfo.cmake will be generated.
+  --indent is an optional flag to specify the indentation level for the generated
+  CMake file (default is 0 spaces).
 """
 
 import argparse
@@ -95,6 +97,12 @@ def parse_args():
         "output_path",
         type=str,
         help="Path where MysticDependencyInfo.cmake will be generated.",
+    )
+    parser.add_argument(
+        "--indent",
+        type=int,
+        default=0,
+        help="Indentation level for the generated CMake file (default: 0).",
     )
     return parser.parse_args()
 
@@ -274,7 +282,12 @@ def write_third_party_entry(entry: dict) -> str:
     return cmake_entry
 
 
-def generate_cmake_content(project_info: dict) -> str:
+def get_message_prefix(indent_level: int = 0) -> str:
+    """Returns the message prefix for logging."""
+    return "--" + " " * indent_level + " [MYSTIC] - "
+
+
+def generate_cmake_content(project_info: dict, message_indent: int) -> str:
     """Generates the content of MysticDependencyInfo.cmake based on project metadata."""
     dependencies = project_info.get("dependencies", {})
 
@@ -290,7 +303,8 @@ def generate_cmake_content(project_info: dict) -> str:
     modules = dependencies.get("modules", [])
     if len(modules) > 0:
         print(
-            f"-- [MYSTIC] - Found {len(modules)} first-party module(s) in project.json."
+            f"{get_message_prefix(message_indent)}"
+            f"Found {len(modules)} first-party module(s) in project.json."
         )
         for module in modules:
             cmake_content += write_module_entry(module)
@@ -302,7 +316,8 @@ def generate_cmake_content(project_info: dict) -> str:
     third_party = dependencies.get("third_party", [])
     if len(third_party) > 0:
         print(
-            f"-- [MYSTIC] - Found {len(third_party)} third-party dependency(ies) in project.json."
+            f"{get_message_prefix(message_indent)}"
+            f"Found {len(third_party)} third-party dependency(ies) in project.json."
         )
         for entry in third_party:
             cmake_content += write_third_party_entry(entry)
@@ -315,12 +330,18 @@ def generate_cmake_content(project_info: dict) -> str:
 if __name__ == "__main__":
     args = parse_args()
     try:
-        print("-- [MYSTIC] - Processing dependencies from project.json...")
+        print(
+            f"{get_message_prefix(args.indent)}"
+            "Processing dependencies from project.json..."
+        )
         project_info = load_project_json(args.project_json)
-        cmake_content = generate_cmake_content(project_info)
+        cmake_content = generate_cmake_content(project_info, args.indent)
         with open(args.output_path, "w", encoding="utf-8") as f:
             f.write(cmake_content)
-        print("-- [MYSTIC] - Successfully generated dependency information.")
+        print(
+            f"{get_message_prefix(args.indent)}"
+            "Successfully generated dependency information."
+        )
     except (FileNotFoundError, OSError, ValueError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
