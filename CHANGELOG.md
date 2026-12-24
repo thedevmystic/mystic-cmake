@@ -9,6 +9,10 @@ All the notable changes in the project `mystic-framework/cmake` will be document
 - "latest" tag for versions in `MysticDependency`.
 - Test framework only getting imported when tests are enabled.
 
+### Changed
+
+- Dependency importer disables ASCII banner.
+
 ### Fixed
 
 - Errors when version was empty or a single digit in `MysticVersion`.

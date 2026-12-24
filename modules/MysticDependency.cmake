@@ -197,6 +197,9 @@ function(mystic_import_dependency NAME)
     ${ARGN}
   )
 
+  # Disable ASCII Banner during import
+  set(MYSTIC_ASCII_BANNER_DISABLE TRUE)
+
   # Check if unprocessed arguments exist
   if(ARG_UNPARSED_ARGUMENTS)
     mystic_message(FATAL_ERROR "mystic_import_dependency received unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
@@ -214,6 +217,8 @@ function(mystic_import_dependency NAME)
   if (NOT _MYSTIC_FOUND)
     _mystic_fetch("${NAME}" "${ARG_GIT_URL}" "${ARG_GIT_TAG}")
   endif()
+
+  unset(MYSTIC_ASCII_BANNER_DISABLE)
 endfunction()
 
 # --------------------------------------------------------------------------------------------------
